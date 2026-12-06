@@ -13,15 +13,17 @@
 <p>Pocket Option REAL - Pa konekte</p>
 <section>
 <p class="status">API: Pa konekte</p>
-<h3>Chwazi jiska 5 pe OTC</h3>
+<h3>Chwazi 1 rive 10 pe OTC</h3>
 <div id="pairs"></div>
 <p id="selected"></p>
-<small>Lis pe sa yo poko verifye ak API a.</small>
+<button id="all">Chwazi tout 10 pe yo</button>
+<button id="none">Retire tout seleksyon</button>
+<small>Lis pe yo poko verifye ak API a.</small>
 <label>Dire trade</label>
-<select id="minutes"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+<select id="minutes"><option value="1">1 minit</option><option value="2">2 minit</option><option value="3">3 minit</option><option value="4">4 minit</option><option value="5">5 minit</option></select>
 <label>Kantite trade pa jou</label>
 <select id="limit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-<label>Risk (%) - reglaj selman</label>
+<label>Risk (%) - Reglaj selman</label>
 <select id="risk"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
 <label>Dire blokaj</label>
 <select id="duration">
@@ -54,19 +56,23 @@ const names=['EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','EUR/JPY','GBP/JP
 const ids=['minutes','limit','risk','duration','start','end'];
 let s=JSON.parse(localStorage.getItem('otcpro')||'{}');
 let demo={count:0,until:0};
-let chosen=Array.isArray(s.pairs)?s.pairs:[];
+let chosen=Array.isArray(s.pairs)?s.pairs.filter(p=>names.includes(p)):[];
 ids.forEach(id=>{if(s[id]!==undefined)$(id).value=s[id]});
 names.forEach(p=>{
 let l=document.createElement('label'),c=document.createElement('input');
 c.type='checkbox';c.value=p;c.checked=chosen.includes(p);
 c.onchange=()=>{
-if(c.checked&&chosen.length>=5){c.checked=false;return}
 chosen=c.checked?[...chosen,p]:chosen.filter(x=>x!==p);
 showPairs()};
 l.append(c,document.createTextNode(' '+p+' OTC'));
 $('pairs').append(l);
 });
-function showPairs(){$('selected').textContent=chosen.length+'/5 pe chwazi'}
+function showPairs(){
+$('selected').textContent=chosen.length+'/10 pe chwazi';
+document.querySelectorAll('#pairs input').forEach(c=>c.checked=chosen.includes(c.value));
+}
+$('all').onclick=()=>{chosen=names.slice();showPairs()};
+$('none').onclick=()=>{chosen=[];showPairs()};
 function day(){return new Date().toLocaleDateString('en-CA')}
 function persist(){localStorage.setItem('otcpro',JSON.stringify(s))}
 function update(){
@@ -82,8 +88,18 @@ $('save').disabled=(s.until||0)>Date.now()||(s.count||0)>0;
 $('reset').hidden=!test;
 $('trade').textContent=test?'Simile yon trade':'Konfime trade mwen pran';
 }
-$('save').onclick=()=>{if($('save').disabled)return;ids.forEach(id=>s[id]=$(id).value);s.pairs=chosen.slice();persist();update();alert('Reglaj anrejistre')};
-$('trade').onclick=()=>{update();if($('trade').disabled)return;let test=$('test').checked,d=test?demo:s;if(!test&&!confirm('Ou deja pran trade sa a?'))return;d.count=(d.count||0)+1;if(d.count>=Number(s.limit||1))d.until=Date.now()+Number(s.duration||5)*60000;if(!test)persist();update()};
+$('save').onclick=()=>{
+if($('save').disabled)return;
+if(!chosen.length){alert('Chwazi omwen yon pe OTC');return}
+ids.forEach(id=>s[id]=$(id).value);
+s.pairs=chosen.slice();persist();update();alert('Reglaj anrejistre')};
+$('trade').onclick=()=>{
+update();if($('trade').disabled)return;
+let test=$('test').checked,d=test?demo:s;
+if(!test&&!confirm('Ou deja pran trade sa a?'))return;
+d.count=(d.count||0)+1;
+if(d.count>=Number(s.limit||1))d.until=Date.now()+Number(s.duration||5)*60000;
+if(!test)persist();update()};
 $('test').onchange=update;
 $('reset').onclick=()=>{demo={count:0,until:0};update()};
 showPairs();update();setInterval(update,1000);
