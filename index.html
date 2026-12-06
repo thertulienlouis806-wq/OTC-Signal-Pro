@@ -5,22 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OTC Signal Pro</title>
 <style>
-*{box-sizing:border-box}body{background:#0b1220;color:white;font:16px Arial;margin:0;padding:18px}main{max-width:500px;margin:auto}section{background:#172235;padding:16px;border-radius:14px;margin:14px 0}label{display:block;margin:12px 0 6px}select,input,button{width:100%;padding:12px;border-radius:8px;border:1px solid #475569;background:#223149;color:white;font-size:16px}button{background:#176b49;margin-top:12px}button:disabled{opacity:.4}small{color:#aabbd0}h1{color:#55e6ac}#status{color:#fbbf24}
+*{box-sizing:border-box}body{background:#0b1220;color:white;font:16px Arial;margin:0;padding:18px}main{max-width:500px;margin:auto}section{background:#172235;padding:16px;border-radius:14px;margin:14px 0}label{display:block;margin:12px 0 6px}select,input,button{padding:12px;border-radius:8px;border:1px solid #475569;background:#223149;color:white;font-size:16px}select,input[type=time],button{width:100%}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}button{background:#176b49;margin-top:12px}button:disabled{opacity:.4}small{color:#aabbd0}h1{color:#55e6ac}.status{color:#fbbf24}
 </style>
 </head>
-<body>
-<main>
+<body><main>
 <h1>OTC SIGNAL PRO</h1>
-<p>Pocket Option | REAL - pa konekte</p>
+<p>Pocket Option REAL - Pa konekte</p>
 <section>
-<p id="status">API: Pa konekte</p>
-<label>Pe OTC ou chwazi</label>
-<input id="pair" placeholder="Egzanp: EUR/USD OTC">
-<label>Timeframe</label>
-<select><option>1 minit</option></select>
+<p class="status">API: Pa konekte</p>
+<h3>Chwazi jiska 5 pe OTC</h3>
+<div id="pairs"></div>
+<p id="selected"></p>
+<small>Lis pe sa yo poko verifye ak API a.</small>
+<label>Dire trade</label>
+<select id="minutes"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
 <label>Kantite trade pa jou</label>
 <select id="limit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-<label>Risk (%)</label>
+<label>Risk (%) - reglaj selman</label>
 <select id="risk"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
 <label>Dire blokaj</label>
 <select id="duration">
@@ -39,33 +40,52 @@
 </section>
 <section>
 <h2>Kontwol trade</h2>
-<p id="count"></p>
-<p id="lock"></p>
+<label><input type="checkbox" id="test"> Mod tes - san lajan</label>
+<p id="count"></p><p id="lock"></p>
 <button id="trade">Konfime trade mwen pran</button>
 <button id="signal" disabled>Jenere siyal - API pa konekte</button>
-<small>Trade manyel selman. Blokaj la limite aplikasyon sa a, li pa bloke Pocket Option.</small>
+<button id="reset" hidden>Rekomansman tes</button>
+<small>Trade manyel selman. Blokaj lokal, li pa bloke broker a. Risk la pa kontwole lajan sou broker a.</small>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const ids=['pair','limit','risk','duration','start','end'];
+const names=['EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','EUR/JPY','GBP/JPY','EUR/GBP','USD/CHF','AUD/CAD'];
+const ids=['minutes','limit','risk','duration','start','end'];
 let s=JSON.parse(localStorage.getItem('otcpro')||'{}');
+let demo={count:0,until:0};
+let chosen=Array.isArray(s.pairs)?s.pairs:[];
 ids.forEach(id=>{if(s[id]!==undefined)$(id).value=s[id]});
+names.forEach(p=>{
+let l=document.createElement('label'),c=document.createElement('input');
+c.type='checkbox';c.value=p;c.checked=chosen.includes(p);
+c.onchange=()=>{
+if(c.checked&&chosen.length>=5){c.checked=false;return}
+chosen=c.checked?[...chosen,p]:chosen.filter(x=>x!==p);
+showPairs()};
+l.append(c,document.createTextNode(' '+p+' OTC'));
+$('pairs').append(l);
+});
+function showPairs(){$('selected').textContent=chosen.length+'/5 pe chwazi'}
 function day(){return new Date().toLocaleDateString('en-CA')}
 function persist(){localStorage.setItem('otcpro',JSON.stringify(s))}
 function update(){
 if(s.day!==day()){s.day=day();s.count=0;persist()}
-let n=s.count||0,l=Number(s.limit||1),left=Math.max(0,(s.until||0)-Date.now());
+let test=$('test').checked,d=test?demo:s;
+let n=d.count||0,l=Number(s.limit||1),left=Math.max(0,(d.until||0)-Date.now());
 let t=new Date().toTimeString().slice(0,5),a=s.start,b=s.end;
-let allowed=!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b);
-$('count').textContent='Trade jodi a: '+n+' / '+l;
+let allowed=test||!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b);
+$('count').textContent=(test?'TES: ':'Trade jodi a: ')+n+' / '+l;
 $('lock').textContent=left?'Bloke: '+Math.ceil(left/60000)+' minit':n>=l?'Limit jodi a rive':!allowed?'Andeyo le trading':'Disponib';
 $('trade').disabled=left>0||n>=l||!allowed;
-$('save').disabled=left>0||n>0;
+$('save').disabled=(s.until||0)>Date.now()||(s.count||0)>0;
+$('reset').hidden=!test;
+$('trade').textContent=test?'Simile yon trade':'Konfime trade mwen pran';
 }
-$('save').onclick=()=>{ids.forEach(id=>s[id]=$(id).value);persist();update();alert('Reglaj anrejistre')};
-$('trade').onclick=()=>{update();if($('trade').disabled)return;if(!confirm('Ou konfime ou deja pran trade sa a?'))return;s.count=(s.count||0)+1;if(s.count>=Number(s.limit||1))s.until=Date.now()+Number(s.duration||5)*60000;persist();update()};
-update();setInterval(update,1000);
+$('save').onclick=()=>{if($('save').disabled)return;ids.forEach(id=>s[id]=$(id).value);s.pairs=chosen.slice();persist();update();alert('Reglaj anrejistre')};
+$('trade').onclick=()=>{update();if($('trade').disabled)return;let test=$('test').checked,d=test?demo:s;if(!test&&!confirm('Ou deja pran trade sa a?'))return;d.count=(d.count||0)+1;if(d.count>=Number(s.limit||1))d.until=Date.now()+Number(s.duration||5)*60000;if(!test)persist();update()};
+$('test').onchange=update;
+$('reset').onclick=()=>{demo={count:0,until:0};update()};
+showPairs();update();setInterval(update,1000);
 </script>
-</body>
-</html>
+</body></html>
